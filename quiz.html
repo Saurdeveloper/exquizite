@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Management System</title>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header class="header">
+        <a href="index.html" style="text-decoration: none; color: inherit;">
+            <h1>Ex<span class="highlight">quiz</span>ite</h1>
+        </a>
+    </header>
+
+    <main class="quiz-container">
+        <div class="question-card">
+            <div class="card-meta">
+                <span id="question-tracker">Question 1 of 1</span>
+                <span id="timer-display">Time Left: 15s</span>
+                <span id="correct-answers">Correct: 0</span>
+                <span id="wrong-answers">Incorrect: 0</span>
+            </div>
+
+            <h2 class="question-text" id="question-text">Loading question...</h2>
+
+            <div class="options-group" id="options-group">
+                <!-- Options generated dynamically via JS -->
+            </div>
+
+            <div class="card-footer">
+                <button id="next-btn" class="btn-primary" disabled>Next Question &rarr;</button>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

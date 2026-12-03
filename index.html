@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exquizite - Home</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .history-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+            width: 100%; text-align: left; cursor: pointer;
+            background: #ffffff; padding: 0.75rem 1rem; border-radius: 10px;
+            border: 1px solid var(--steel-blue); font-size: 1rem;
+            transition: background-color 0.2s ease;
+        }
+        .history-row:hover { background: #e2f1fd; }
+        .history-name { font-weight: 600; color: var(--deep-space-blue); }
+        .history-meta { font-size: 0.85rem; color: var(--steel-blue); white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="index.html" style="text-decoration: none; color: inherit;">
+            <h1>Ex<span class="highlight">quiz</span>ite</h1>
+        </a>
+    </header>
+
+    <main class="container" style="max-width: 900px; margin: 4rem auto; text-align: center;">
+        <div class="hero-section" style="margin-bottom: 3rem;">
+            <h2>Master Your Question Banks</h2>
+            <p style="color: var(--steel-blue); margin-top: 0.5rem;">Upload a question bank to start practicing, or build your own custom quizzes.</p>
+        </div>
+
+        <div class="card-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 3rem;">
+            <div class="action-card" style="background: var(--bg-card); padding: 2.5rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue);">
+                <h3>Practice Quiz</h3>
+                <p style="color: var(--steel-blue); font-size: 0.95rem; margin: 1rem 0 1.5rem 0;">Upload a .quiz file to jump straight into practice.</p>
+                <label for="landing-file-input" class="btn-primary" style="display: inline-block; cursor: pointer; text-decoration: none;">Upload &amp; Start</label>
+                <input type="file" id="landing-file-input" accept=".quiz,.txt" hidden>
+            </div>
+
+            <div class="action-card" style="background: var(--bg-card); padding: 2.5rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue);">
+                <h3>Quiz Creator Studio</h3>
+                <p style="color: var(--steel-blue); font-size: 0.95rem; margin: 1rem 0 1.5rem 0;">Build questions, add explanations, and export as .quiz.</p>
+                <a href="creator.html" class="btn-primary" style="text-decoration: none; display: inline-block; background-color: var(--blue-spruce);">Open Studio</a>
+            </div>
+        </div>
+
+        <div id="attempts-section" style="background: var(--bg-card); padding: 2rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue); text-align: left; margin-bottom: 2rem;">
+            <h3 style="margin-bottom: 1rem; color: var(--deep-space-blue);">Past Attempts</h3>
+            <div id="attempts-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <p style="color: var(--steel-blue);">Loading saved attempts...</p>
+            </div>
+        </div>
+
+        <div id="history-section" style="background: var(--bg-card); padding: 2rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue); text-align: left; display: none;">
+            <h3 style="margin-bottom: 1rem; color: var(--deep-space-blue);">Recent Quizzes</h3>
+            <div id="history-list" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+        </div>
+    </main>
+
+    <script>
+        const API_BASE_URL = "http://127.0.0.1:8000";
+        const HISTORY_KEY = 'exquizite_history';
+        const MAX_HISTORY = 5;
+
+        const landingFileInput = document.getElementById('landing-file-input');
+        const historySection = document.getElementById('history-section');
+        const historyList = document.getElementById('history-list');
+        const attemptsList = document.getElementById('attempts-list');
+
+        /* ---------- History storage (quiz text is kept so entries can be reopened) ---------- */
+
+        function loadHistory() {
+            try {
+                const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                // Entries saved by older versions had no content; they can't be reopened, so drop them.
+                return Array.isArray(items) ? items.filter((i) => i && typeof i.content === 'string') : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function trySave(items) {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+                return true;
+            } catch {
+                return false; // quota exceeded or storage disabled
+            }
+        }
+
+        function saveToHistory(entry) {
+            const items = [entry, ...loadHistory().filter((i) => i.name !== entry.name)].slice(0, MAX_HISTORY);
+            // If storage is full, drop the oldest entries until it fits (never wipes existing history).
+            while (!trySave(items) && items.length > 1) items.pop();
+        }
+
+        /* ---------- Rendering ---------- */
+
+        function renderHistory() {
+            const history = loadHistory();
+            historySection.style.display = history.length ? 'block' : 'none';
+            historyList.replaceChildren();
+
+            history.forEach((item) => {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'history-row';
+
+                const name = document.createElement('span');
+                name.className = 'history-name';
+                name.textContent = item.name;
+
+                const meta = document.createElement('span');
+                meta.className = 'history-meta';
+                const when = new Date(item.lastOpened).toLocaleDateString();
+                meta.textContent = `${item.totalQuestions} questions · Last opened: ${when}`;
+
+                row.append(name, meta);
+                row.addEventListener('click', () => {
+                    const file = new File([item.content], item.name, { type: 'text/plain' });
+                    startQuiz(file);
+                });
+                historyList.appendChild(row);
+            });
+        }
+
+        /* ---------- Server-side attempt history ---------- */
+
+        async function renderAttempts() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/attempts`);
+                if (!response.ok) throw new Error('Could not load attempts.');
+                const data = await response.json();
+                attemptsList.replaceChildren();
+
+                if (!data.attempts.length) {
+                    attemptsList.appendChild(Object.assign(document.createElement('p'), {
+                        textContent: 'No completed attempts yet.'
+                    }));
+                    return;
+                }
+
+                data.attempts.forEach((attempt) => {
+                    const row = document.createElement('div');
+                    row.className = 'history-row';
+                    row.style.cursor = 'default';
+
+                    const name = document.createElement('span');
+                    name.className = 'history-name';
+                    name.textContent = attempt.quiz_name;
+
+                    const meta = document.createElement('span');
+                    meta.className = 'history-meta';
+                    const date = new Date(attempt.completed_at).toLocaleString();
+                    meta.textContent = `${attempt.score} points · ${attempt.accuracy}% accuracy · ${date}`;
+
+                    row.append(name, meta);
+                    attemptsList.appendChild(row);
+                });
+            } catch (error) {
+                attemptsList.replaceChildren();
+                attemptsList.appendChild(Object.assign(document.createElement('p'), {
+                    textContent: 'Past attempts are unavailable. Make sure the backend is running.'
+                }));
+            }
+        }
+
+        /* ---------- Starting a quiz ---------- */
+
+        async function uploadQuiz(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            let response;
+            try {
+                response = await fetch(`${API_BASE_URL}/api/upload`, { method: 'POST', body: formData });
+            } catch {
+                throw new Error('Could not reach the server. Is the FastAPI backend running?');
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.detail || 'Upload failed.');
+            return data;
+        }
+
+        async function startQuiz(file) {
+            try {
+                const content = await file.text();
+                const data = await uploadQuiz(file); // server validates; only valid quizzes get saved
+                saveToHistory({
+                    name: file.name,
+                    content,
+                    totalQuestions: data.total_questions,
+                    lastOpened: new Date().toISOString(),
+                });
+                window.location.href = 'quiz.html';
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            } finally {
+                landingFileInput.value = '';
+            }
+        }
+
+        landingFileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) startQuiz(file);
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderHistory();
+            renderAttempts();
+        });
+        // Re-render when returning via the back button (bfcache)
+        window.addEventListener('pageshow', () => {
+            renderHistory();
+            renderAttempts();
+        });
+    </script>
+</body>
+</html>
