@@ -52,8 +52,8 @@ exquizite/
 ├── script.js        # Quiz page logic (timer, answers, results screen)
 ├── creator.js       # Creator logic (import, export, validation)
 ├── style.css        # Shared styles
-├── examples/        # Sample .quiz files
-└── requirements.txt
+└── docs/
+    └── requirements.txt
 ```
 
 ## The `.quiz` format
