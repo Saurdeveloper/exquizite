@@ -31,7 +31,7 @@ Started as a college mini-project (Quiz Management System) and now being expande
 ```bash
 git clone https://github.com/Saurdeveloper/exquizite.git
 cd exquizite
-pip install -r requirements.txt
+pip install -r docs/requirements.txt
 python3 main.py
 ```
 
