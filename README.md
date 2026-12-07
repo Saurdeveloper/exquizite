@@ -1,68 +1,73 @@
 # Exquizite
 
-An adaptive quiz practice app. Upload a question bank as a plain-text `.quiz` file, answer timed multiple-choice questions that get harder or easier depending on how you're doing, and get a performance report at the end. A built-in creator studio lets you write and export your own quizzes.
-
-Started as a college mini-project (Quiz Management System) and now being expanded into a fuller study platform.
-
-<!-- Add screenshots to a docs/ folder and update these paths -->
-![Home page](docs/home.png)
-![Quiz in progress](docs/quiz.png)
+Exquizite is an adaptive quiz practice application. Load a question bank in the plain-text `.quiz` format, answer timed multiple-choice questions, and review a performance report. The built-in Creator Studio lets you create, validate, import, and export quiz banks.
 
 ## Features
 
-- **Custom `.quiz` format**: write questions in plain text, with explanations and difficulty levels
-- **Adaptive difficulty**: starts easy; a correct answer raises the difficulty, a wrong one lowers it
-- **Timed questions**: the time limit scales with difficulty (15s / 30s / 45s)
-- **Scoring**: +10 for a correct answer, -5 for a wrong answer or a timeout
-- **Performance report**: accuracy, per-difficulty breakdown, average time, slowest questions, missed questions with explanations
-- **Quiz Creator Studio**: build quizzes in the browser, with validation, then import/export `.quiz` files
-- **Math support**: LaTeX in questions and options (`$...$` or `\( ... \)`) rendered with MathJax
-- **Recent quizzes**: the last five quizzes are saved in the browser and can be reopened in one click
-- **Attempt history**: every completed attempt is saved server-side to `quiz_results.json`
+- **Custom `.quiz` format** with questions, options, answers, difficulty levels, and explanations
+- **Adaptive difficulty** that adjusts after each answer
+- **Timed questions** with limits based on difficulty (15, 30, or 45 seconds)
+- **Scoring** of +10 for a correct answer and -5 for an incorrect answer or timeout
+- **Performance reports** with accuracy, difficulty breakdowns, average response time, slowest questions, and answer review
+- **Quiz Creator Studio** for authoring and validating question banks
+- **Math rendering** through MathJax
+- **Recent quizzes** saved in browser local storage
+- **Attempt history** persisted by the backend in `quiz_results.json`
 
 ## Tech stack
 
-- **Backend:** Python, FastAPI (requires Python 3.10+)
-- **Frontend:** HTML, CSS, vanilla JavaScript (no framework)
-- **Math rendering:** MathJax (loaded from a CDN)
+- **Backend:** Python 3.10+, FastAPI, Uvicorn
+- **Frontend:** HTML, CSS, and vanilla JavaScript
+- **Math rendering:** MathJax 3 (CDN)
+
+## Project structure
+
+```text
+exquizite/
+├── backend/
+│   ├── main.py          # FastAPI application, quiz session, scoring, reports, API
+│   └── parser.py        # .quiz parser and validation
+├── creator.html         # Quiz Creator Studio
+├── creator.js           # Creator import, validation, and export
+├── index.html           # Home page, upload, and quiz history
+├── quiz.html            # Quiz-taking page
+├── requirements.txt     # Python dependencies
+├── script.js            # Quiz-taking interface and timer
+├── style.css            # Shared styles
+├── .gitignore
+└── README.md
+```
 
 ## Getting started
+
+### 1. Set up the backend
+
+Python 3.10 or newer is required.
 
 ```bash
 git clone https://github.com/Saurdeveloper/exquizite.git
 cd exquizite
-pip install -r docs/requirements.txt
-python3 main.py
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --app-dir backend --reload
 ```
 
-This starts the API at `http://127.0.0.1:8000` (interactive API docs at `/docs`).
-Then open `index.html` in your browser, upload one of the sample quizzes from `examples/`, and start practicing.
+The API runs at `http://127.0.0.1:8000`. FastAPI's interactive API documentation is available at `http://127.0.0.1:8000/docs`.
 
-An internet connection is needed for math rendering (MathJax loads from a CDN).
+### 2. Open the frontend
 
-## Project structure
+With the backend running, open `index.html` in your browser. Upload a `.quiz` or `.txt` question bank to begin, or open the Creator Studio to make one.
 
-```
-exquizite/
-├── main.py          # FastAPI app: question bank, quiz session, scoring, reports, API routes
-├── parser.py        # Parses and validates .quiz files
-├── index.html       # Home page: upload a quiz, recent quizzes
-├── quiz.html        # Quiz-taking page
-├── creator.html     # Quiz Creator Studio
-├── script.js        # Quiz page logic (timer, answers, results screen)
-├── creator.js       # Creator logic (import, export, validation)
-├── style.css        # Shared styles
-└── docs/
-    └── requirements.txt
-```
+MathJax is loaded from a CDN, so an internet connection is required for mathematical notation to render.
 
 ## The `.quiz` format
 
-A quiz is a plain text file. Each question is a block of tagged sections, and blocks are separated by a line containing only `---`.
+Each question is a block of tagged sections. Separate question blocks with a line containing only `---`.
 
-```
+```text
 [QUESTION]
-Which sorting algorithm has a worst-case time complexity of $O(n \log n)$ and is guaranteed to be stable?
+Which sorting algorithm is guaranteed to be stable?
 [OPTIONS]
 Quick Sort
 Merge Sort
@@ -73,55 +78,53 @@ Merge Sort
 [DIFFICULTY]
 1
 [EXPLANATION]
-Merge Sort consistently divides the array in half and merges sorted subarrays in $O(n)$ time.
-
+Merge Sort is stable when its merge step preserves the order of equal elements.
 ---
 ```
 
-Rules, enforced by the parser with clear error messages:
-- `[QUESTION]`, `[OPTIONS]` (at least 2, all unique), and `[ANSWER]` are required
-- `[ANSWER]` must exactly match one of the options
-- `[DIFFICULTY]` is an integer from 1 to 3 (defaults to 1)
-- `[EXPLANATION]` is optional and shown in the results screen
-- Anything before the first tag is an error; the legacy `[IMAGE]` tag is ignored
+### Format rules
 
-## How it works
+- `[QUESTION]`, `[OPTIONS]`, and `[ANSWER]` are required.
+- Each question must have at least two unique options.
+- The answer must exactly match one of the options.
+- `[DIFFICULTY]` is an integer from 1 to 3 and defaults to 1.
+- `[EXPLANATION]` is optional.
+- The legacy `[IMAGE]` tag is ignored.
 
-**Adaptive difficulty.** The session starts at difficulty 1. After each answer the current level moves up by one (correct) or down by one (wrong or timed out), clamped between 1 and 3. The next question is chosen at random from the unanswered questions whose difficulty is closest to the current level.
+## How adaptive difficulty works
 
-**API.** The frontend talks to a small REST API:
+A session starts at difficulty 1. A correct answer raises the current difficulty by one; an incorrect answer or timeout lowers it by one. The value is clamped between 1 and 3.
 
-| Endpoint | Purpose |
-| --- | --- |
-| `POST /api/upload` | Upload and validate a `.quiz` file, start a new session |
-| `GET /api/next-question` | Get the next question (answers are never sent to the client until submitted), or the final report |
-| `POST /api/submit-answer` | Record an answer, update score and difficulty |
-| `POST /api/reset` | Restart the current quiz |
-| `GET /api/attempts` | List past attempts |
+The next question is selected randomly from the unanswered questions closest to the current difficulty. The time limit is 15 seconds per difficulty level.
 
-## Known limitations
+## API overview
 
-These are the reasons for the roadmap below:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/upload` | Validate a question bank and start a session |
+| `GET` | `/api/next-question` | Retrieve the next question or final report |
+| `POST` | `/api/submit-answer` | Submit an answer and update the session |
+| `POST` | `/api/reset` | Restart the loaded quiz |
+| `GET` | `/api/attempts` | Retrieve saved attempts |
 
-- The server keeps a single global quiz session, so it supports one user at a time
-- Attempt history is a local JSON file, and recent quizzes live in browser localStorage
-- No accounts, and no tests yet
+Correct answers are not sent to the frontend when a question is first retrieved; they are returned after submission.
+
+## Current limitations
+
+- The backend uses one global in-memory quiz session, so it is intended for one active user at a time.
+- Attempt history is stored in a local JSON file.
+- Recent quiz files are stored in the browser's local storage.
+- There is no account system or automated test suite yet.
 
 ## Roadmap
 
-Planned expansion (not built yet):
-
-- [ ] Database and user accounts, with per-user attempt history (replacing localStorage and the JSON file)
-- [ ] Topic tags on questions and quizzes
-- [ ] Performance dashboard: accuracy by topic and difficulty over time
+- [ ] Database-backed storage and user accounts
+- [ ] Topic tags for questions and quizzes
+- [ ] Performance dashboard with topic-level trends
 - [ ] Timed exam mode
 - [ ] Flashcards with spaced repetition
-- [ ] Automated tests and a Docker setup
+- [ ] Automated tests and Docker support
 
-## About this project
+## About
 
-Exquizite was built with AI assistance. I designed the features and made the design decisions (the `.quiz` format, adaptive difficulty, timing and scoring rules), and I'm continuing to develop it.
-
-## License
-
-[Choose one, e.g. MIT, and add a LICENSE file]
+Exquizite began as a college Quiz Management System mini-project and is being developed into a broader study platform. It was built with AI assistance; the project direction, feature decisions, and quiz format were designed by the author.
