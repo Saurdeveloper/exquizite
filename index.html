@@ -5,23 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Exquizite - Home</title>
     <link rel="stylesheet" href="style.css">
-    <style>
-        .history-row {
-            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-            width: 100%; text-align: left; cursor: pointer;
-            background: #ffffff; padding: 0.75rem 1rem; border-radius: 10px;
-            border: 1px solid var(--steel-blue); font-size: 1rem;
-            transition: background-color 0.2s ease;
-        }
-        .history-row:hover { background: #e2f1fd; }
-        .history-name { font-weight: 600; color: var(--deep-space-blue); }
-        .history-meta { font-size: 0.85rem; color: var(--steel-blue); white-space: nowrap; }
-    </style>
 </head>
 <body>
     <header class="header">
         <a href="index.html" style="text-decoration: none; color: inherit;">
-            <h1>Ex<span class="highlight">quiz</span>ite</h1>
+            <h1>Ex<span style="color: var(--brick-ember);">quiz</span>ite</h1>
         </a>
     </header>
 
@@ -46,13 +34,6 @@
             </div>
         </div>
 
-        <div id="attempts-section" style="background: var(--bg-card); padding: 2rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue); text-align: left; margin-bottom: 2rem;">
-            <h3 style="margin-bottom: 1rem; color: var(--deep-space-blue);">Past Attempts</h3>
-            <div id="attempts-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
-                <p style="color: var(--steel-blue);">Loading saved attempts...</p>
-            </div>
-        </div>
-
         <div id="history-section" style="background: var(--bg-card); padding: 2rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue); text-align: left; display: none;">
             <h3 style="margin-bottom: 1rem; color: var(--deep-space-blue);">Recent Quizzes</h3>
             <div id="history-list" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
@@ -67,7 +48,6 @@
         const landingFileInput = document.getElementById('landing-file-input');
         const historySection = document.getElementById('history-section');
         const historyList = document.getElementById('history-list');
-        const attemptsList = document.getElementById('attempts-list');
 
         /* ---------- History storage (quiz text is kept so entries can be reopened) ---------- */
 
@@ -126,47 +106,6 @@
             });
         }
 
-        /* ---------- Server-side attempt history ---------- */
-
-        async function renderAttempts() {
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/attempts`);
-                if (!response.ok) throw new Error('Could not load attempts.');
-                const data = await response.json();
-                attemptsList.replaceChildren();
-
-                if (!data.attempts.length) {
-                    attemptsList.appendChild(Object.assign(document.createElement('p'), {
-                        textContent: 'No completed attempts yet.'
-                    }));
-                    return;
-                }
-
-                data.attempts.forEach((attempt) => {
-                    const row = document.createElement('div');
-                    row.className = 'history-row';
-                    row.style.cursor = 'default';
-
-                    const name = document.createElement('span');
-                    name.className = 'history-name';
-                    name.textContent = attempt.quiz_name;
-
-                    const meta = document.createElement('span');
-                    meta.className = 'history-meta';
-                    const date = new Date(attempt.completed_at).toLocaleString();
-                    meta.textContent = `${attempt.score} points · ${attempt.accuracy}% accuracy · ${date}`;
-
-                    row.append(name, meta);
-                    attemptsList.appendChild(row);
-                });
-            } catch (error) {
-                attemptsList.replaceChildren();
-                attemptsList.appendChild(Object.assign(document.createElement('p'), {
-                    textContent: 'Past attempts are unavailable. Make sure the backend is running.'
-                }));
-            }
-        }
-
         /* ---------- Starting a quiz ---------- */
 
         async function uploadQuiz(file) {
@@ -207,15 +146,9 @@
             if (file) startQuiz(file);
         });
 
-        document.addEventListener('DOMContentLoaded', () => {
-            renderHistory();
-            renderAttempts();
-        });
+        document.addEventListener('DOMContentLoaded', renderHistory);
         // Re-render when returning via the back button (bfcache)
-        window.addEventListener('pageshow', () => {
-            renderHistory();
-            renderAttempts();
-        });
+        window.addEventListener('pageshow', renderHistory);
     </script>
 </body>
 </html>
