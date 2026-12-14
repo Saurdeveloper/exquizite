@@ -20,6 +20,34 @@ body {
     color: var(--deep-space-blue);
 }
 
+.blue {
+    --h: 207;
+    --s: 54%;
+    --l: 51%;
+    background-color: hsl(207, 54%, 51%);
+}
+
+.green {
+    --h: 172;
+    --s: 71%;
+    --l: 25%;
+    background-color: (172, 71%, 25%);
+}
+
+.purple {
+    --h: 300;
+    --s: 100%;
+    --l: 28%;
+    background-color: hsl(300, 100%, 28%);
+}
+
+.red {
+    --h: 0;
+    --s: 100%;
+    --l: 33%;
+    background-color: hsl(0, 100%, 33%);
+}
+
 .header {
     display: flex;
     justify-content: space-between;
@@ -108,8 +136,8 @@ body {
     margin-top: 1rem;
 }
 
-.btn-primary, .btn-upload {
-    background-color: var(--steel-blue);
+.btn-primary {
+    background-color: hsl(var(--h),var(--s),var(--l));
     color: #ffffff;
     border: none;
     padding: 0.75rem 1.5rem;
@@ -119,12 +147,8 @@ body {
     transition: background-color 0.2s ease;
 }
 
-.btn-primary:hover, .btn-upload:hover {
-    background-color: var(--deep-space-blue);
-}
-
-.btn-primary:hover a:hover {
-    background-color: var(--deep-space-blue);
+.btn-primary:hover {
+    background-color: hsl(var(--h), var(--s), calc(var(--l) - 15%));
 }
 
 .btn-primary:disabled {
