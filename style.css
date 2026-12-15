@@ -20,6 +20,18 @@ body {
     color: var(--deep-space-blue);
 }
 
+.btn-primary {
+    background-color: hsl(var(--h),var(--s),var(--l));
+    color: #ffffff;
+    border-color: hsl(var(--h),var(--s),var(--l));
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 50vh;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
 .blue {
     --h: 207;
     --s: 54%;
@@ -31,7 +43,7 @@ body {
     --h: 172;
     --s: 71%;
     --l: 25%;
-    background-color: (172, 71%, 25%);
+    background-color: hsl(172, 71%, 25%);
 }
 
 .purple {
@@ -136,17 +148,6 @@ body {
     margin-top: 1rem;
 }
 
-.btn-primary {
-    background-color: hsl(var(--h),var(--s),var(--l));
-    color: #ffffff;
-    border: none;
-    padding: 0.75rem 1.5rem;
-    border-radius: 50vh;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
 .btn-primary:hover {
     background-color: hsl(var(--h), var(--s), calc(var(--l) - 15%));
 }
@@ -225,4 +226,211 @@ body {
 }
 .history-meta { 
     font-size: 0.85rem; color: var(--steel-blue); white-space: nowrap; 
+}
+
+.action-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.action-card p {
+    min-height: 3em;
+}
+
+.action-card > .btn-primary {
+    margin-top: auto;
+    align-self: center;
+}
+
+.outline {
+    text-decoration: none; 
+    padding: 0.5rem 1rem; 
+    border: 1.5px solid var(--deep-space-blue); 
+    border-radius: 50vh; 
+    color: var(--deep-space-blue); 
+    font-weight: 600;
+    transition: background-color ease 0.2s;
+}
+
+.outline:hover {
+    background-color: #cbd5e1;
+}
+
+.creator-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  font-family: system-ui, -apple-system, sans-serif;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+/* Header: Question number on left, Remove button on right */
+.creator-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.q-number {
+  font-weight: 700;
+  font-size: 16px;
+  color: #1e293b;
+}
+
+.remove-q-btn {
+  background-color: #fee2e2;
+  color: #ef4444;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.remove-q-btn:hover {
+  background-color: #fecaca;
+}
+
+/* Labels */
+.field-label {
+  display: block; /* Forces label above input/textarea */
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+  margin-top: 12px;
+  margin-bottom: 6px;
+}
+
+/* All inputs & textareas inside cards */
+.field-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.field-input:focus {
+  background-color: #ffffff;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+textarea.field-input {
+  resize: vertical;
+}
+
+/* Side-by-side row (Correct Answer + Difficulty) */
+.creator-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 12px;
+}
+
+.creator-row > div:first-child {
+  flex: 2; /* Correct Answer gets more width */
+}
+
+.creator-row > div:last-child {
+  flex: 1; /* Difficulty stays compact */
+}
+
+/* Remove extra top margin on labels inside .creator-row */
+.creator-row .field-label {
+  margin-top: 0;
+}
+
+.studio-container {
+    max-width: 960px;
+    margin: 2rem auto;
+}
+
+.studio-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.studio-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.import-label {
+    cursor: pointer;
+    display: inline-block;
+    text-align: center;
+}
+
+.creator-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: 1.5rem;
+    align-items: stretch;
+}
+
+.creator-grid .question-card.creator-question-card {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 1.5rem;
+    border-radius: 16px;
+    gap: 0.75rem;
+}
+
+.add-question-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+    padding: 1.5rem;
+    border-radius: 16px;
+    border: 2px dashed var(--steel-blue);
+    background-color: transparent;
+    color: var(--deep-space-blue);
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.add-question-card:hover {
+    background-color: var(--bg-card);
+    border-color: var(--deep-space-blue);
+}
+
+.add-question-card:active {
+    transform: scale(0.99);
+}
+
+.add-question-plus {
+    font-size: 2rem;
+    line-height: 1;
+    font-weight: 400;
+    color: var(--steel-blue);
+}
+
+.add-question-card:hover .add-question-plus {
+    color: var(--deep-space-blue);
 }
