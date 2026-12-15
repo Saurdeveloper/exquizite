@@ -13,27 +13,28 @@
             <h1>Ex<span class="highlight">quiz</span>ite Studio</h1>
         </a>
         <div class="header-actions">
-            <a href="index.html" class="btn-outline" style="text-decoration: none; padding: 0.5rem 1rem; border: 1.5px solid var(--deep-space-blue); border-radius: 50vh; color: var(--deep-space-blue); font-weight: 600;">&larr; Home</a>
+            <a href="index.html" class="outline">&larr; Home</a>
         </div>
     </header>
 
-    <main class="container" style="max-width: 900px; margin: 2rem auto;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <main class="studio-container">
+        <div class="studio-toolbar">
             <h2>Quiz Creator Studio</h2>
-                <div style="display: flex; gap: 1rem; align-items: center;">
-                    <label for="import-quiz-file" class="btn-primary btn-custom-outline" style="cursor: pointer; display: inline-block; text-align: center;">Import .quiz</label>
-                    <input type="file" id="import-quiz-file" accept=".quiz,.txt" hidden>
-                    <button type="button" id="export-quiz-btn" class="btn-primary btn-custom-solid">Export .quiz File</button>
-                </div>
-        </div>
-        
-        <form id="quiz-builder-form">
-            <div id="creator-questions-container" style="display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 1.5rem;">
-                <!-- Question cards injected via creator.js -->
+            <div class="studio-actions">
+                <label for="import-quiz-file" class="btn-primary outline import-label">Import .quiz</label>
+                <input type="file" id="import-quiz-file" accept=".quiz,.txt" hidden>
+                <button type="button" id="export-quiz-btn" class="btn-primary green">Export .quiz File</button>
             </div>
-            
-            <div style="text-align: center;">
-                <button type="button" id="add-question-form-btn" class="btn-primary" style="width: 100%; padding: 1rem; border-radius: 50vh;">+ Add Another Question</button>
+        </div>
+
+        <form id="quiz-builder-form">
+            <div id="creator-questions-container" class="creator-grid">
+                <!-- Question cards injected via creator.js -->
+
+                <button type="button" id="add-question-form-btn" class="add-question-card">
+                    <span class="add-question-plus">+</span>
+                    <span>Add Another Question</span>
+                </button>
             </div>
         </form>
     </main>
