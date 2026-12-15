@@ -57,7 +57,7 @@ function addQuestionCard(data = {}) {
         renumberCards();
     });
 
-    questionsContainer.appendChild(card);
+    questionsContainer.insertBefore(card, addQuestionBtn);
     renumberCards();
 }
 
@@ -108,7 +108,7 @@ importInput.addEventListener('change', (event) => {
         if (!parsed.length) {
             alert('No valid question blocks found in the file.');
         } else {
-            questionsContainer.replaceChildren();
+            questionsContainer.querySelectorAll('.creator-question-card').forEach((c) => c.remove());
             parsed.forEach(addQuestionCard);
         }
         importInput.value = '';
