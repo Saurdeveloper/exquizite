@@ -22,9 +22,9 @@
         <div class="card-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 3rem;">
             <div class="action-card" style="background: var(--bg-card); padding: 2.5rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue);">
                 <h3>Practice Quiz</h3>
-                <p style="color: var(--steel-blue); font-size: 0.95rem; margin: 1rem 0 1.5rem 0;">Upload a .quiz file to jump straight into practice.</p>
+                <p style="color: var(--steel-blue); font-size: 0.95rem; margin: 1rem 0 1.5rem 0;">Upload a JSON question bank to jump straight into practice.</p>
                 <label for="landing-file-input" class="btn-primary blue" style="display: inline-block; cursor: pointer; text-decoration: none;">Upload &amp; Start</label>
-                <input type="file" id="landing-file-input" accept=".quiz,.txt" hidden>
+                <input type="file" id="landing-file-input" accept=".json" hidden>
             </div>
 
             <div class="action-card" style="background: var(--bg-card); padding: 2.5rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue);">
@@ -99,7 +99,7 @@
 
                 row.append(name, meta);
                 row.addEventListener('click', () => {
-                    const file = new File([item.content], item.name, { type: 'text/plain' });
+                    const file = new File([item.content], item.name, { type: 'application/json' });
                     startQuiz(file);
                 });
                 historyList.appendChild(row);
