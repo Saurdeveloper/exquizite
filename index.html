@@ -55,7 +55,10 @@
             try {
                 const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
                 // Entries saved by older versions had no content; they can't be reopened, so drop them.
-                return Array.isArray(items) ? items.filter((i) => i && typeof i.content === 'string') : [];
+                return Array.isArray(items)
+                    ? items.filter((i) => i && typeof i.content === 'string' &&
+                        typeof i.name === 'string' && i.name.toLowerCase().endsWith('.json'))
+                    : [];
             } catch {
                 return [];
             }
