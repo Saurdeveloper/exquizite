@@ -1,109 +1,91 @@
+import json
 import re
 
 
-class QuizFormatError(Exception):
-    """Raised when a .quiz file violates the expected syntax or schema."""
+class QuestionBankFormatError(Exception):
+    """Raised when a JSON question bank violates the expected schema."""
 
 
-VALID_TAGS = {"QUESTION", "OPTIONS", "ANSWER", "DIFFICULTY", "EXPLANATION"}
-# Legacy tags: recognised so their content is skipped instead of leaking into another section.
-IGNORED_TAGS = {"IMAGE"}
 MIN_DIFFICULTY, MAX_DIFFICULTY = 1, 3
-
-# A separator is a line containing only '---' (so '---' inside text is safe).
-BLOCK_SEPARATOR = re.compile(r"^[ \t]*---[ \t]*$", re.MULTILINE)
-TAG_LINE = re.compile(r"^\[([A-Za-z]+)\]$")
 
 MATH_PATTERNS = [
     re.compile(p, re.DOTALL)
     for p in (
-        r"\$.*?\$",         # $...$ and $$...$$
-        r"\\\(.*?\\\)",     # \( ... \)
-        r"\\\[.*?\\\]",     # \[ ... \]
-        r"\\begin\{.*?\}",  # \begin{equation}
+        r"\$.*?\$",
+        r"\\\(.*?\\\)",
+        r"\\\[.*?\\\]",
+        r"\\begin\{.*?\}",
     )
 ]
 
 
 def contains_math(text: str) -> bool:
-    """Detects LaTeX math delimiters."""
-    return any(p.search(text) for p in MATH_PATTERNS)
+    """Detect LaTeX math delimiters."""
+    return any(pattern.search(text) for pattern in MATH_PATTERNS)
 
 
-def _parse_block(idx: int, raw_block: str) -> dict:
-    q = {
-        "id": idx,
-        "question": "",
-        "options": [],
-        "answer": "",
-        "difficulty": MIN_DIFFICULTY,
-        "has_math": False,
-        "explanation": "",
-    }
-    tag = None
+def parse_question_bank(file_content: str) -> tuple[dict, list[dict]]:
+    """Validate a versioned JSON question bank and return metadata and questions."""
+    try:
+        data = json.loads(file_content)
+    except json.JSONDecodeError as error:
+        raise QuestionBankFormatError(
+            f"Invalid JSON at line {error.lineno}, column {error.colno}: {error.msg}."
+        ) from error
 
-    for line in (l.strip() for l in raw_block.splitlines()):
-        if not line:
-            continue
+    if not isinstance(data, dict):
+        raise QuestionBankFormatError("The file must contain a JSON object.")
+    if data.get("version") != 1:
+        raise QuestionBankFormatError("Unsupported or missing question-bank version. Expected version 1.")
+    if data.get("type") != "question_bank":
+        raise QuestionBankFormatError('The file type must be "question_bank".')
 
-        match = TAG_LINE.match(line)
-        if match and match.group(1).upper() in VALID_TAGS | IGNORED_TAGS:
-            tag = match.group(1).upper()
-            continue
+    metadata = data.get("metadata", {})
+    if not isinstance(metadata, dict):
+        raise QuestionBankFormatError('"metadata" must be a JSON object.')
 
-        if tag is None:
-            raise QuizFormatError(f"Block {idx}: text '{line[:30]}' appears before any [TAG].")
+    raw_questions = data.get("questions")
+    if not isinstance(raw_questions, list) or not raw_questions:
+        raise QuestionBankFormatError('"questions" must be a non-empty array.')
 
-        if tag in IGNORED_TAGS:
-            continue
+    questions = []
+    for idx, raw in enumerate(raw_questions, start=1):
+        label = f"Question {idx}"
+        if not isinstance(raw, dict):
+            raise QuestionBankFormatError(f"{label} must be a JSON object.")
 
-        if tag == "QUESTION":
-            q["question"] = f"{q['question']} {line}".strip()
-        elif tag == "OPTIONS":
-            q["options"].append(line)
-        elif tag == "ANSWER":
-            q["answer"] = f"{q['answer']} {line}".strip()
-        elif tag == "EXPLANATION":
-            q["explanation"] = f"{q['explanation']} {line}".strip()
-        elif tag == "DIFFICULTY":
-            try:
-                level = int(line)
-            except ValueError:
-                raise QuizFormatError(f"Block {idx}: [DIFFICULTY] must be an integer.")
-            if not MIN_DIFFICULTY <= level <= MAX_DIFFICULTY:
-                raise QuizFormatError(
-                    f"Block {idx}: [DIFFICULTY] must be between {MIN_DIFFICULTY} and {MAX_DIFFICULTY}."
-                )
-            q["difficulty"] = level
+        question = raw.get("question")
+        options = raw.get("options")
+        answer = raw.get("answer")
+        difficulty = raw.get("difficulty", MIN_DIFFICULTY)
+        explanation = raw.get("explanation", "")
 
-    # --- Validation ---
-    if not q["question"]:
-        raise QuizFormatError(f"Block {idx}: Missing [QUESTION] section.")
-    if len(q["options"]) < 2:
-        raise QuizFormatError(f"Block {idx}: Questions require at least 2 options under [OPTIONS].")
-    if len(set(q["options"])) != len(q["options"]):
-        raise QuizFormatError(f"Block {idx}: [OPTIONS] contains duplicates.")
-    if not q["answer"]:
-        raise QuizFormatError(f"Block {idx}: Missing [ANSWER] section.")
-    if q["answer"] not in q["options"]:
-        raise QuizFormatError(
-            f"Block {idx}: Answer '{q['answer']}' does not match any of the provided [OPTIONS]."
-        )
+        if not isinstance(question, str) or not question.strip():
+            raise QuestionBankFormatError(f"{label}: 'question' must be a non-empty string.")
+        if not isinstance(options, list) or len(options) < 2:
+            raise QuestionBankFormatError(f"{label}: 'options' must be an array with at least two entries.")
+        if any(not isinstance(option, str) or not option.strip() for option in options):
+            raise QuestionBankFormatError(f"{label}: every option must be a non-empty string.")
+        options = [option.strip() for option in options]
+        if len(set(options)) != len(options):
+            raise QuestionBankFormatError(f"{label}: options must be unique.")
+        if not isinstance(answer, str) or answer not in options:
+            raise QuestionBankFormatError(f"{label}: 'answer' must exactly match one of the options.")
+        if isinstance(difficulty, bool) or not isinstance(difficulty, int) or not MIN_DIFFICULTY <= difficulty <= MAX_DIFFICULTY:
+            raise QuestionBankFormatError(
+                f"{label}: 'difficulty' must be an integer between {MIN_DIFFICULTY} and {MAX_DIFFICULTY}."
+            )
+        if not isinstance(explanation, str):
+            raise QuestionBankFormatError(f"{label}: 'explanation' must be a string.")
 
-    q["has_math"] = contains_math(q["question"] + " " + " ".join(q["options"]))
-    return q
+        questions.append({
+            "id": idx,
+            "question": question.strip(),
+            "options": options,
+            "answer": answer,
+            "difficulty": difficulty,
+            "has_math": contains_math(question + " " + " ".join(options)),
+            "explanation": explanation.strip(),
+        })
 
-
-def parse_quiz_content(file_content: str) -> list[dict]:
-    """
-    Parses plaintext .quiz content into structured question dicts.
-
-    Block syntax (blocks separated by a line containing only ---):
-      [QUESTION] / [OPTIONS] / [ANSWER] / [DIFFICULTY] / [EXPLANATION]
-    """
-    blocks = [b for b in BLOCK_SEPARATOR.split(file_content.strip()) if b.strip()]
-    questions = [_parse_block(i, block) for i, block in enumerate(blocks, start=1)]
-
-    if not questions:
-        raise QuizFormatError("The uploaded file contains no valid question blocks.")
-    return questions
+    return metadata, questions
