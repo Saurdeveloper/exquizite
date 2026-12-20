@@ -43,6 +43,9 @@ def parse_question_bank(file_content: str) -> tuple[dict, list[dict]]:
     metadata = data.get("metadata", {})
     if not isinstance(metadata, dict):
         raise QuestionBankFormatError('"metadata" must be a JSON object.')
+    for field in ("title", "description"):
+        if field in metadata and not isinstance(metadata[field], str):
+            raise QuestionBankFormatError(f'"metadata.{field}" must be a string.')
 
     raw_questions = data.get("questions")
     if not isinstance(raw_questions, list) or not raw_questions:
