@@ -3,7 +3,7 @@ const addQuestionBtn = document.getElementById('add-question-form-btn');
 const exportBtn = document.getElementById('export-quiz-btn');
 const importInput = document.getElementById('import-quiz-file');
 
-const CARD_TEMPLATE = \`
+const CARD_TEMPLATE = `
     <div class="creator-card-header">
         <span class="q-number"></span>
         <button type="button" class="remove-q-btn">Remove</button>
@@ -30,7 +30,7 @@ const CARD_TEMPLATE = \`
         <label class="field-label">Explanation</label>
         <textarea class="field-input q-explanation-input" rows="2" placeholder="Explain why the answer is correct..."></textarea>
     </div>
-\`;
+`;
 
 function addQuestionCard(data = {}) {
     const card = document.createElement('div');
@@ -54,7 +54,7 @@ function addQuestionCard(data = {}) {
 
 function renumberCards() {
     questionsContainer.querySelectorAll('.creator-question-card').forEach((card, i) => {
-        card.querySelector('.q-number').textContent = \`Question \${i + 1}\`;
+        card.querySelector('.q-number').textContent = `Question ${i + 1}`;
     });
 }
 
@@ -67,7 +67,7 @@ function readCard(card, number) {
         .split('\\n').map((option) => option.trim()).filter(Boolean);
     const difficulty = Number(val('.q-diff-input')) || 1;
 
-    const fail = (message) => { throw new Error(\`Question \${number}: \${message}\`); };
+    const fail = (message) => { throw new Error(`Question ${number}: ${message}`); };
 
     if (!question) fail('question text is empty.');
     if (options.length < 2) fail('add at least 2 options (one per line).');
@@ -95,27 +95,27 @@ function validateQuestionBank(data) {
     return data.questions.map((question, index) => {
         const number = index + 1;
         if (!question || typeof question !== 'object' || Array.isArray(question)) {
-            throw new Error(\`Question \${number} must be a JSON object.\`);
+            throw new Error(`Question ${number} must be a JSON object.`);
         }
         if (typeof question.question !== 'string' || !question.question.trim()) {
-            throw new Error(\`Question \${number}: question text is missing.\`);
+            throw new Error(`Question ${number}: question text is missing.`);
         }
         if (!Array.isArray(question.options) || question.options.length < 2 ||
             question.options.some((option) => typeof option !== 'string' || !option.trim())) {
-            throw new Error(\`Question \${number}: provide at least two non-empty options.\`);
+            throw new Error(`Question ${number}: provide at least two non-empty options.`);
         }
         if (new Set(question.options).size !== question.options.length) {
-            throw new Error(\`Question \${number}: options must be unique.\`);
+            throw new Error(`Question ${number}: options must be unique.`);
         }
         if (typeof question.answer !== 'string' || !question.options.includes(question.answer)) {
-            throw new Error(\`Question \${number}: answer must exactly match one of its options.\`);
+            throw new Error(`Question ${number}: answer must exactly match one of its options.`);
         }
         const difficulty = question.difficulty ?? 1;
         if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 3) {
-            throw new Error(\`Question \${number}: difficulty must be an integer from 1 to 3.\`);
+            throw new Error(`Question ${number}: difficulty must be an integer from 1 to 3.`);
         }
         if (question.explanation !== undefined && typeof question.explanation !== 'string') {
-            throw new Error(\`Question \${number}: explanation must be a string.\`);
+            throw new Error(`Question ${number}: explanation must be a string.`);
         }
         return {
             question: question.question,
@@ -137,7 +137,7 @@ importInput.addEventListener('change', async (event) => {
         questionsContainer.querySelectorAll('.creator-question-card').forEach((card) => card.remove());
         questions.forEach(addQuestionCard);
     } catch (error) {
-        alert(\`Could not import question bank: \${error.message}\`);
+        alert(`Could not import question bank: ${error.message}`);
     } finally {
         importInput.value = '';
     }
