@@ -7,7 +7,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from parser import QuizFormatError, parse_quiz_content
+from parser import QuestionBankFormatError, parse_question_bank
 
 MIN_DIFFICULTY, MAX_DIFFICULTY = 1, 3
 POINTS_CORRECT, POINTS_WRONG = 10, -5
@@ -72,15 +72,6 @@ class QuestionBank:
 
     def __len__(self) -> int:
         return len(self.questions)
-
-
-class QuizParser:
-    """Converts the project's .quiz text format into Question objects."""
-
-    @staticmethod
-    def parse(content: str) -> list[Question]:
-        parsed_data = parse_quiz_content(content)
-        return [Question.from_dict(item) for item in parsed_data]
 
 
 class PerformanceReport:
@@ -222,20 +213,22 @@ current_quiz_name = "Untitled quiz"
 @app.post("/api/upload")
 async def upload_quiz(file: UploadFile = File(...)):
     global current_quiz_name
-    filename = file.filename or "quiz.quiz"
-    if not filename.lower().endswith((".quiz", ".txt")):
-        raise HTTPException(status_code=400, detail="Invalid file type. Use .quiz or .txt.")
+    filename = file.filename or "question_bank.json"
+    if not filename.lower().endswith(".json"):
+        raise HTTPException(status_code=400, detail="Invalid file type. Upload a .json question bank.")
     try:
         content = (await file.read()).decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="File must be UTF-8 text.")
+        raise HTTPException(status_code=400, detail="File must be UTF-8 encoded.")
     try:
-        questions = QuizParser.parse(content)
-    except QuizFormatError as error:
+        metadata, question_data = parse_question_bank(content)
+        questions = [Question.from_dict(item) for item in question_data]
+    except QuestionBankFormatError as error:
         raise HTTPException(status_code=422, detail=str(error))
     session.load_questions(questions)
-    current_quiz_name = filename
-    return {"status": "success", "filename": filename, "total_questions": len(session.question_bank)}
+    current_quiz_name = metadata.get("title") or filename
+    return {"status": "success", "filename": filename, "title": current_quiz_name,
+            "total_questions": len(session.question_bank)}
 
 
 @app.get("/api/next-question")
