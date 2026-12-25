@@ -49,10 +49,10 @@ class Question:
         data = {
             "id": self.id, "question": self.question, "options": self.options,
             "difficulty": self.difficulty, "has_math": self.has_math,
-            "explanation": self.explanation,
         }
         if include_answer:
             data["answer"] = self.answer
+            data["explanation"] = self.explanation
         return data
 
 
