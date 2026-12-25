@@ -41,7 +41,8 @@ function renderNav() {
             button.type = "button";
             button.className = "exam-question-jump";
             button.textContent = String(index + 1);
-            button.classList.toggle("answered", question.answered);
+            const savedQuestion = state.questions.find((item) => item.id === question.id);
+            button.classList.toggle("answered", Boolean(savedQuestion?.answered));
             button.classList.toggle("current", index === state.index);
             button.addEventListener("click", () => navigate(index));
             group.appendChild(button);
@@ -173,3 +174,5 @@ ui.previous.addEventListener("click", () => navigate(state.index - 1));
 ui.next.addEventListener("click", () => navigate(state.index + 1));
 ui.submit.addEventListener("click", () => submitExam(false));
 document.addEventListener("DOMContentLoaded", initialize);
+
+window.addEventListener("load", () => typeset(ui.layout, ui.report));
