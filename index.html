@@ -19,12 +19,21 @@
             <p style="color: var(--steel-blue); margin-top: 0.5rem;">Upload a question bank to start practicing, or build your own custom quizzes.</p>
         </div>
 
-        <div class="card-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 3rem;">
+        <div class="card-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2rem; margin-bottom: 3rem;">
             <div class="action-card" style="background: var(--bg-card); padding: 2.5rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue);">
                 <h3>Practice Quiz</h3>
                 <p style="color: var(--steel-blue); font-size: 0.95rem; margin: 1rem 0 1.5rem 0;">Upload a JSON question bank to jump straight into practice.</p>
                 <label for="landing-file-input" class="btn-primary blue" style="display: inline-block; cursor: pointer; text-decoration: none;">Upload &amp; Start</label>
                 <input type="file" id="landing-file-input" accept=".json" hidden>
+            </div>
+
+            
+            <div class="action-card" style="background: var(--bg-card); padding: 2.5rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue);">
+                <h3>Timed Examination</h3>
+                <p style="color: var(--steel-blue); font-size: 0.95rem; margin: 1rem 0 1.5rem 0;">Upload a section-based exam. Questions can be revisited until the global timer expires.</p>
+                <label for="exam-file-input" class="btn-primary red" style="display: inline-block; cursor: pointer;">Upload &amp; Start Exam</label>
+                <input type="file" id="exam-file-input" accept=".json" hidden>
+                <a href="exam-creator.html" class="btn-primary green" style="display:inline-block;text-decoration:none;margin-top:.75rem;">Create Exam</a>
             </div>
 
             <div class="action-card" style="background: var(--bg-card); padding: 2.5rem; border-radius: 20px; border: 1.5px solid var(--deep-space-blue);">
@@ -46,6 +55,7 @@
         const MAX_HISTORY = 5;
 
         const landingFileInput = document.getElementById('landing-file-input');
+        const examFileInput = document.getElementById('exam-file-input');
         const historySection = document.getElementById('history-section');
         const historyList = document.getElementById('history-list');
 
@@ -143,6 +153,26 @@
                 landingFileInput.value = '';
             }
         }
+
+
+        async function startExam(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/exam/upload`, { method: 'POST', body: formData });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.detail || 'Exam upload failed.');
+                window.location.href = 'exam.html';
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            } finally {
+                examFileInput.value = '';
+            }
+        }
+        examFileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) startExam(file);
+        });
 
         landingFileInput.addEventListener('change', (event) => {
             const file = event.target.files[0];
