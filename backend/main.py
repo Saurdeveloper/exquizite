@@ -1,13 +1,13 @@
 import json
 import random
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from parser import QuestionBankFormatError, parse_question_bank
+from parser import QuestionBankFormatError, parse_exam, parse_question_bank
 
 MIN_DIFFICULTY, MAX_DIFFICULTY = 1, 3
 POINTS_CORRECT, POINTS_WRONG = 10, -5
@@ -192,9 +192,9 @@ class ResultsFile:
         except (json.JSONDecodeError, OSError):
             return []
 
-    def save(self, report: dict, quiz_name: str):
+    def save(self, report: dict, quiz_name: str, attempt_type: str = "quiz"):
         attempts = self.read_all()
-        attempts.append({"quiz_name": quiz_name, **report})
+        attempts.append({"quiz_name": quiz_name, "attempt_type": attempt_type, **report})
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(attempts, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -205,7 +205,115 @@ class AnswerSubmission(BaseModel):
     time_taken: float = Field(default=0, ge=0)
 
 
+
+
+class ExamSection:
+    """An ordered exam section containing at least one question."""
+
+    def __init__(self, section_id: str, name: str, questions: list[Question],
+                 randomize_questions: bool = True):
+        self.id = section_id
+        self.name = name
+        self.questions = questions
+        self.randomize_questions = randomize_questions
+
+
+class Exam:
+    """Examination structure; section order is preserved."""
+
+    def __init__(self, name: str, time_limit: int, sections: list[ExamSection]):
+        self.name = name
+        self.time_limit = time_limit
+        self.sections = sections
+
+
+class ExamSession:
+    """Timed exam attempt with revisitable answers and deferred feedback."""
+
+    def __init__(self, exam: Exam):
+        self.exam = exam
+        self.question_by_id = {
+            question.id: question
+            for section in exam.sections
+            for question in section.questions
+        }
+        self.question_order = []
+        for section in exam.sections:
+            questions = list(section.questions)
+            if section.randomize_questions:
+                random.shuffle(questions)
+            self.question_order.append({
+                "id": section.id,
+                "name": section.name,
+                "questions": [question.id for question in questions],
+            })
+        self.answers: dict[int, str | None] = {}
+        self.started_at = datetime.now(timezone.utc)
+        self.deadline = self.started_at + timedelta(seconds=exam.time_limit)
+        self.submitted = False
+        self.report = None
+
+    def remaining_seconds(self) -> int:
+        return max(0, int((self.deadline - datetime.now(timezone.utc)).total_seconds()))
+
+    def save_answer(self, question_id: int, selected_answer: str | None) -> None:
+        if self.submitted:
+            raise ValueError("This examination has already been submitted.")
+        if self.remaining_seconds() <= 0:
+            raise TimeoutError("The examination time has expired.")
+        question = self.question_by_id.get(question_id)
+        if question is None:
+            raise KeyError(question_id)
+        if selected_answer is not None and selected_answer not in question.options:
+            raise ValueError("Selected answer is not one of the available options.")
+        self.answers[question_id] = selected_answer
+
+    def generate_report(self) -> dict:
+        history = []
+        correct = 0
+        for section in self.question_order:
+            for question_id in section["questions"]:
+                question = self.question_by_id[question_id]
+                selected = self.answers.get(question_id)
+                is_correct = selected == question.answer
+                correct += int(is_correct)
+                history.append({
+                    "section": section["name"],
+                    "question_id": question.id,
+                    "question": question.question,
+                    "selected_answer": selected if selected is not None else "Unanswered",
+                    "correct_answer": question.answer,
+                    "is_correct": is_correct,
+                    "explanation": question.explanation or "No explanation provided.",
+                })
+        total = len(history)
+        return {
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "total_questions": total,
+            "answered": sum(answer is not None for answer in self.answers.values()),
+            "correct": correct,
+            "incorrect": total - correct,
+            "accuracy": round(correct / total * 100, 2) if total else 0.0,
+            "time_limit": self.exam.time_limit,
+            "history": history,
+        }
+
+    def submit(self) -> dict:
+        if self.report is None:
+            self.report = self.generate_report()
+            self.submitted = True
+        return self.report
+
+
+class ExamAnswerSubmission(BaseModel):
+    question_id: int
+    selected_answer: str | None = None
+
+
+
 session = QuizSession()
+exam_session: ExamSession | None = None
+current_exam_name = "Untitled exam"
 results_file = ResultsFile()
 current_quiz_name = "Untitled quiz"
 
@@ -273,6 +381,101 @@ async def reset_session():
         raise HTTPException(status_code=400, detail="No quiz loaded.")
     session.restart()
     return {"status": "reset"}
+
+
+
+@app.post("/api/exam/upload")
+async def upload_exam(file: UploadFile = File(...)):
+    global exam_session, current_exam_name
+    filename = file.filename or "exam.json"
+    if not filename.lower().endswith(".json"):
+        raise HTTPException(status_code=400, detail="Invalid file type. Upload a .json exam.")
+    try:
+        content = (await file.read()).decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="File must be UTF-8 encoded.")
+    try:
+        metadata, time_limit, raw_sections = parse_exam(content)
+        sections = [
+            ExamSection(
+                section["id"], section["name"],
+                [Question.from_dict(item) for item in section["questions"]],
+                section["randomize_questions"],
+            )
+            for section in raw_sections
+        ]
+    except QuestionBankFormatError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    current_exam_name = metadata.get("title") or filename
+    exam_session = ExamSession(Exam(current_exam_name, time_limit, sections))
+    return {
+        "status": "success",
+        "title": current_exam_name,
+        "time_limit": time_limit,
+        "total_questions": len(exam_session.question_by_id),
+        "sections": [{"id": section.id, "name": section.name,
+                      "question_count": len(section.questions)} for section in sections],
+    }
+
+
+@app.get("/api/exam/state")
+async def get_exam_state():
+    if exam_session is None:
+        raise HTTPException(status_code=400, detail="No exam loaded.")
+    if exam_session.submitted:
+        return {"submitted": True, "report": exam_session.report}
+    if exam_session.remaining_seconds() <= 0:
+        report = exam_session.submit()
+        results_file.save(report, current_exam_name, "exam")
+        return {"submitted": True, "expired": True, "report": report}
+
+    sections = []
+    for section_order in exam_session.question_order:
+        questions = []
+        for question_id in section_order["questions"]:
+            question = exam_session.question_by_id[question_id]
+            questions.append({
+                **question.to_dict(include_answer=False),
+                "selected_answer": exam_session.answers.get(question_id),
+                "answered": question_id in exam_session.answers,
+            })
+        sections.append({"id": section_order["id"], "name": section_order["name"],
+                         "questions": questions})
+    return {
+        "submitted": False,
+        "title": exam_session.exam.name,
+        "time_limit": exam_session.exam.time_limit,
+        "remaining_seconds": exam_session.remaining_seconds(),
+        "sections": sections,
+    }
+
+
+@app.post("/api/exam/answer")
+async def save_exam_answer(submission: ExamAnswerSubmission):
+    if exam_session is None:
+        raise HTTPException(status_code=400, detail="No exam loaded.")
+    try:
+        exam_session.save_answer(submission.question_id, submission.selected_answer)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Unknown question id.")
+    except TimeoutError as error:
+        report = exam_session.submit()
+        results_file.save(report, current_exam_name, "exam")
+        raise HTTPException(status_code=409, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    return {"status": "saved", "answered": len(exam_session.answers)}
+
+
+@app.post("/api/exam/submit")
+async def submit_exam():
+    if exam_session is None:
+        raise HTTPException(status_code=400, detail="No exam loaded.")
+    if not exam_session.submitted:
+        report = exam_session.submit()
+        results_file.save(report, current_exam_name, "exam")
+    return {"status": "submitted", "report": exam_session.report}
+
 
 
 @app.get("/api/attempts")
