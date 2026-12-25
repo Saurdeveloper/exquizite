@@ -172,7 +172,7 @@ async function fetchNextQuestion() {
     } catch (error) {
         stopTimer();
         ui.questionText.textContent = error.message === 'No quiz loaded.'
-            ? 'Please upload a .quiz file from the home page to begin.'
+            ? 'Please upload a JSON question bank from the home page to begin.'
             : `Could not load the next question: ${error.message}`;
     }
 }
