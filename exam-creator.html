@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exquizite - Exam Creator</title><link rel="stylesheet" href="style.css">
+<script src="exam-creator.js" defer></script>
+</head>
+<body>
+<header class="header"><a href="index.html" style="text-decoration:none;color:inherit"><h1>Ex<span class="highlight">quiz</span>ite Studio</h1></a><a href="index.html" class="outline">← Home</a></header>
+<main class="studio-container">
+<div class="studio-toolbar"><h2>Exam Creator</h2><div class="studio-actions"><label for="exam-import" class="btn-primary outline import-label">Import Exam</label><input id="exam-import" type="file" accept=".json" hidden><button id="exam-export" class="btn-primary green" type="button">Export Exam</button></div></div>
+<section class="exam-builder-settings">
+<label class="field-label" for="exam-name">Exam Name</label><input id="exam-name" class="field-input" value="Untitled Examination">
+<label class="field-label" for="exam-duration">Time Limit (minutes)</label><input id="exam-duration" class="field-input" type="number" min="1" step="1" value="60">
+</section>
+<div id="exam-builder-sections"></div>
+<button id="add-exam-section" class="btn-primary blue" type="button">+ Add Section</button>
+</main></body></html>
