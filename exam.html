@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exquizite - Examination</title><link rel="stylesheet" href="style.css">
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script src="exam.js" defer></script>
+</head>
+<body>
+<header class="header">
+<a href="index.html" style="text-decoration:none;color:inherit"><h1>Ex<span class="highlight">quiz</span>ite</h1></a>
+<div class="exam-header-meta"><strong id="exam-title">Examination</strong><span id="exam-timer">--:--</span><button id="submit-exam-btn" class="btn-primary red" type="button">Submit Exam</button></div>
+</header>
+<main class="exam-layout">
+<aside class="exam-sidebar"><h2>Sections</h2><nav id="exam-section-nav"></nav><p id="exam-progress" class="exam-progress"></p></aside>
+<section class="question-card exam-question-card">
+<div class="card-meta"><span id="exam-section-title">Section</span><span id="exam-question-position">Question</span></div>
+<h2 id="exam-question-text" class="question-text">Loading examination...</h2>
+<div id="exam-options" class="options-group"></div>
+<div class="exam-navigation"><button id="exam-previous" class="btn-primary blue" type="button">Previous</button><button id="exam-next" class="btn-primary blue" type="button">Next</button></div>
+</section></main>
+<section id="exam-report" class="exam-report" hidden></section>
+</body></html>
