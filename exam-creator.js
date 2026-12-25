@@ -120,6 +120,7 @@ importInput.addEventListener("change", async () => {
         $("exam-name").value = data.metadata?.title || "Untitled Examination";
         $("exam-duration").value = Math.max(1, Math.ceil(data.time_limit / 60));
         container.replaceChildren();
+        nextSectionId = data.sections.length + 1;
         data.sections.forEach(addSection);
     } catch (error) { alert("Could not import exam: " + error.message); }
     finally { importInput.value = ""; }
