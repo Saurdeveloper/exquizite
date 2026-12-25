@@ -1,6 +1,6 @@
 # Exquizite
 
-Exquizite is a study platform built around question banks. Load a JSON question bank, practise timed multiple-choice questions, and review a performance report. The built-in Creator Studio lets you author, validate, import, and export question banks.
+Exquizite is a study platform built around question banks. Practise with adaptive quizzes or take timed, section-based examinations. The Creator Studios let you author, validate, import, and export question banks and exams.
 
 ## Features
 
@@ -10,6 +10,10 @@ Exquizite is a study platform built around question banks. Load a JSON question 
 - **Scoring** of +10 for a correct answer and -5 for an incorrect answer or timeout
 - **Performance reports** with accuracy, difficulty breakdowns, average response time, slowest questions, and answer review
 - **Quiz Creator Studio** for authoring and validating question banks
+- **Section-based examinations** with a fixed section sequence and optional question randomization within each section
+- **Global examination timer** with freely revisitable questions and saved answers
+- **Deferred examination feedback**: correct answers and explanations are revealed only after submission
+- **Exam Creator** for building, reordering, importing, and exporting sections
 - **Math rendering** through MathJax
 - **Recent question banks** saved in browser local storage
 - **Attempt history** persisted by the backend in \`quiz_results.json\`
@@ -28,7 +32,11 @@ exquizite/
 │   ├── main.py          # FastAPI application, quiz session, scoring, reports, API
 │   └── parser.py        # JSON question-bank validation
 ├── creator.html         # Quiz Creator Studio
-├── creator.js           # Creator import, validation, and export
+├── creator.js           # Quiz creator import, validation, and export
+├── exam.html            # Timed examination interface
+├── exam.js              # Examination navigation, answer saving, and timer
+├── exam-creator.html    # Section-based exam authoring interface
+├── exam-creator.js      # Exam section and question authoring
 ├── index.html           # Home page, upload, and recent question banks
 ├── quiz.html            # Quiz-taking page
 ├── requirements.txt     # Python dependencies
@@ -101,6 +109,41 @@ Question banks use UTF-8 JSON. The top-level \`version\` and \`type\` fields ide
 - \`explanation\` is an optional string.
 - Question IDs are assigned by the application when the file is loaded.
 
+## JSON examination format
+
+Examinations use the same versioned JSON envelope, but have `"type": "exam"`, a global `time_limit` in seconds, and an ordered `sections` array. Each section must have a name and at least one question. Set `randomize_questions` to `true` to shuffle that section's questions for each new attempt; section order itself is preserved.
+
+```json
+{
+  "version": 1,
+  "type": "exam",
+  "metadata": {
+    "title": "Semester Examination",
+    "description": ""
+  },
+  "time_limit": 3600,
+  "sections": [
+    {
+      "id": "section_1",
+      "name": "Mathematics",
+      "randomize_questions": true,
+      "questions": [
+        {
+          "question": "What is 2 + 2?",
+          "options": ["3", "4", "5"],
+          "answer": "4",
+          "difficulty": 1,
+          "explanation": "Basic addition."
+        }
+      ]
+    }
+  ]
+}
+```
+
+The exam creator can move sections up or down to set their fixed sequence. During an attempt, all questions can be revisited and answers changed until submission or time expiry. The server does not send answer keys to the browser until the examination has been submitted.
+
+
 ## How adaptive difficulty works
 
 A session starts at difficulty 1. A correct answer raises the current difficulty by one; an incorrect answer or timeout lowers it by one. The value is clamped between 1 and 3.
@@ -131,7 +174,7 @@ Correct answers are not sent to the frontend when a question is first retrieved;
 - [ ] Database-backed storage and user accounts
 - [ ] Topic tags for questions and question banks
 - [ ] Performance dashboard with topic-level trends
-- [ ] Timed exam mode
+- [x] Timed exam mode
 - [ ] Flashcards with spaced repetition
 - [ ] Automated tests and Docker support
 
