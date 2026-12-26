@@ -68,14 +68,14 @@ function renderQuestion() {
         button.addEventListener("click", () => selectAnswer(question, option));
         ui.options.appendChild(button);
     });
-    ui.previous.disabled = state.index === 0;
-    ui.next.disabled = state.index === state.questions.length - 1;
+    ui.previous.disabled = false;
+    ui.next.disabled = false;
     renderNav();
     typeset(ui.question, ui.options);
 }
 function navigate(index) {
-    if (index < 0 || index >= state.questions.length || state.saving || state.submitted) return;
-    state.index = index;
+    if (!state.questions.length || state.saving || state.submitted) return;
+    state.index = (index + state.questions.length) % state.questions.length;
     renderQuestion();
 }
 async function selectAnswer(question, answer) {
