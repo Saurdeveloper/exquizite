@@ -47,7 +47,7 @@ function renderNav() {
             button.classList.toggle("current", isCurrent);
             if (state.submitted) {
                 button.classList.toggle("green", Boolean(savedQuestion?.is_correct));
-                button.classList.toggle("red", Boolean(savedQuestion) && !savedQuestion.is_correct);
+                button.classList.toggle("red", Boolean(savedQuestion?.answered) && !savedQuestion.is_correct);
             } else {
                 button.classList.toggle("blue", isCurrent || Boolean(savedQuestion?.answered));
             }
