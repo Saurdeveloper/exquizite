@@ -441,15 +441,11 @@ textarea.field-input {
 .exam-layout { max-width:1200px; margin:2rem auto; display:grid; grid-template-columns:260px minmax(0,1fr); gap:1.5rem; align-items:start; }
 .exam-sidebar { background:var(--bg-card); border:1.5px solid var(--deep-space-blue); border-radius:18px; padding:1.25rem; }
 .exam-sidebar h2 { margin-bottom:1rem; }
-.exam-section-group { display:flex; flex-direction:column; align-items:flex-end; gap:.45rem; margin-bottom:1.25rem; }
-.exam-section-group h3 { align-self:stretch; font-size:1rem; margin-bottom:.25rem; }
-.exam-question-jump { width:100%; max-width:150px; min-height:2.4rem; padding:.45rem .85rem; border:1px solid #cbd5e1; border-radius:9px; background:#fff; color:var(--deep-space-blue); font-size:.95rem; font-weight:600; text-align:right; cursor:pointer; transition:background-color .2s ease, border-color .2s ease, color .2s ease, transform .15s ease; }
-.exam-question-jump:hover { background-color:#e2f1fd; transform:translateX(-2px); }
-.exam-question-jump.blue:hover, .exam-question-jump.green:hover, .exam-question-jump.red:hover { background-color:hsl(var(--h),var(--s),calc(var(--l) - 10%)); }
-.exam-question-jump.blue, .exam-question-jump.green, .exam-question-jump.red { color:#fff; border-color:transparent; }
-.exam-question-jump.blue { background-color:hsl(var(--h),var(--s),var(--l)); }
-.exam-question-jump.green { background-color:hsl(var(--h),var(--s),var(--l)); }
-.exam-question-jump.red { background-color:hsl(var(--h),var(--s),var(--l)); }
+.exam-section-group { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; margin-bottom:1.25rem; }
+.exam-section-group h3 { grid-column:1 / -1; font-size:1rem; margin-bottom:.25rem; }
+.exam-question-jump { min-width:0; min-height:2rem; padding:.3rem .2rem; border:1px solid #cbd5e1; border-radius:7px; background:#fff; color:var(--deep-space-blue); font-size:.85rem; font-weight:600; text-align:center; cursor:pointer; transition:filter .2s ease, border-color .2s ease, transform .15s ease; }
+.exam-question-jump:hover { filter:brightness(.9); transform:translateY(-1px); }
+.exam-question-jump:is(.blue,.green,.red) { background-color:hsl(var(--h),var(--s),var(--l)); color:#fff; border-color:transparent; }
 .exam-question-jump.current { font-weight:800; box-shadow:0 0 0 2px var(--deep-space-blue); }
 .exam-question-jump:disabled { cursor:default; }
 .exam-question-jump:disabled:hover { transform:none; }
