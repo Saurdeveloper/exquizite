@@ -42,8 +42,11 @@ function renderNav() {
             button.className = "exam-question-jump";
             button.textContent = String(index + 1);
             const savedQuestion = state.questions.find((item) => item.id === question.id);
+            const isCurrent = index === state.index;
             button.classList.toggle("answered", Boolean(savedQuestion?.answered));
-            button.classList.toggle("current", index === state.index);
+            button.classList.toggle("current", isCurrent);
+            button.classList.toggle("blue", isCurrent);
+            button.classList.toggle("green", !isCurrent && Boolean(savedQuestion?.answered));
             button.addEventListener("click", () => navigate(index));
             group.appendChild(button);
         });
