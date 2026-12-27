@@ -5,7 +5,8 @@ const ui = {
     progress: $("exam-progress"), section: $("exam-section-title"), position: $("exam-question-position"),
     question: $("exam-question-text"), options: $("exam-options"), previous: $("exam-previous"),
     next: $("exam-next"), submit: $("submit-exam-btn"), report: $("exam-report"),
-    layout: document.querySelector(".exam-layout")
+    layout: document.querySelector(".exam-layout"),
+    questionCard: document.querySelector(".exam-question-card")
 };
 const state = { sections: [], questions: [], index: 0, seconds: 0, timer: null, saving: false, submitted: false };
 
@@ -43,10 +44,14 @@ function renderNav() {
             button.textContent = String(index + 1);
             const savedQuestion = state.questions.find((item) => item.id === question.id);
             const isCurrent = index === state.index;
-            button.classList.toggle("answered", Boolean(savedQuestion?.answered));
             button.classList.toggle("current", isCurrent);
-            button.classList.toggle("blue", isCurrent);
-            button.classList.toggle("green", !isCurrent && Boolean(savedQuestion?.answered));
+            if (state.submitted) {
+                button.classList.toggle("green", Boolean(savedQuestion?.is_correct));
+                button.classList.toggle("red", Boolean(savedQuestion) && !savedQuestion.is_correct);
+            } else {
+                button.classList.toggle("blue", isCurrent || Boolean(savedQuestion?.answered));
+            }
+            button.disabled = state.submitted;
             button.addEventListener("click", () => navigate(index));
             group.appendChild(button);
         });
@@ -98,11 +103,40 @@ async function selectAnswer(question, answer) {
 }
 function renderReport(report) {
     state.submitted = true;
+    state.index = -1;
     clearInterval(state.timer);
-    ui.layout.hidden = true;
+
+    const resultsById = new Map(report.history.map((item) => [item.question_id, item]));
+    if (!state.questions.length) {
+        const sectionMap = new Map();
+        report.history.forEach((item) => {
+            if (!sectionMap.has(item.section)) {
+                const section = { id: "section_" + sectionMap.size, name: item.section, questions: [] };
+                sectionMap.set(item.section, section);
+                state.sections.push(section);
+            }
+            sectionMap.get(item.section).questions.push({ id: item.question_id });
+            state.questions.push({
+                id: item.question_id,
+                answered: item.selected_answer !== "Unanswered",
+                is_correct: item.is_correct
+            });
+        });
+    } else {
+        state.questions.forEach((question) => {
+            const result = resultsById.get(question.id);
+            question.answered = result?.selected_answer !== "Unanswered";
+            question.is_correct = Boolean(result?.is_correct);
+        });
+    }
+
     ui.submit.hidden = true;
+    ui.questionCard.hidden = true;
+    ui.layout.classList.add("submitted");
+    ui.layout.appendChild(ui.report);
     ui.report.hidden = false;
     ui.report.replaceChildren();
+    renderNav();
     const heading = document.createElement("h2");
     heading.textContent = "Examination submitted";
     ui.report.appendChild(heading);
@@ -154,7 +188,10 @@ async function submitExam(expired = false) {
 async function initialize() {
     try {
         const data = await api("/api/exam/state");
-        if (data.submitted) return renderReport(data.report);
+        if (data.submitted) {
+            ui.title.textContent = "Examination results";
+            return renderReport(data.report);
+        }
         ui.title.textContent = data.title;
         state.sections = data.sections;
         data.sections.forEach((section, sectionIndex) => section.questions.forEach((question) => {
