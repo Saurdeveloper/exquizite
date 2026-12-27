@@ -447,6 +447,8 @@ textarea.field-input {
 .exam-question-jump:hover { background-color:#e2f1fd; transform:translateX(-2px); }
 .exam-question-jump.blue:hover, .exam-question-jump.green:hover { background-color:hsl(var(--h),var(--s),calc(var(--l) - 10%)); }
 .exam-question-jump.blue, .exam-question-jump.green { color:#fff; border-color:transparent; }
+.exam-question-jump.blue { background-color:hsl(var(--h),var(--s),var(--l)); }
+.exam-question-jump.green { background-color:hsl(var(--h),var(--s),var(--l)); }
 .exam-question-jump.current { font-weight:800; box-shadow:0 0 0 2px var(--deep-space-blue); }
 .exam-question-jump:focus-visible { outline:3px solid var(--amber-flame); outline-offset:2px; }
 .exam-progress { color:var(--steel-blue); font-weight:600; margin-top:.5rem; }
